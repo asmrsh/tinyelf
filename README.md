@@ -22,3 +22,7 @@ tinyelf payload.bin hello.elf [entry_offset_hex]
 asmr build
 bash tests/test_tinyelf.sh
 ```
+
+## Documentation
+
+[Project documentation](https://asmrsh.github.io/tinyelf/) is generated from the package manifest and assembly source. Run `asmr docs` to open the same reference locally.
