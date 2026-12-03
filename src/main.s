@@ -6,6 +6,7 @@
 #   tinyelf -i <in.bin> -o <out.elf> [-e <entry_offset_hex>]
 
 .include "gas-macros/equ.inc"
+.include "gas-macros/elf64.inc"
 .include "gas-macros/text.inc"
 gas_enum SYS_, 0, READ, WRITE, OPEN, CLOSE
 .equ SYS_EXIT,   60
@@ -136,40 +137,8 @@ tinyelf_parse_hex:
 # Writes 120-byte ELF64 header (64B Ehdr + 56B Phdr) into tinyelf_hdr.
 .globl tinyelf_build_header
 tinyelf_build_header:
-    leaq  tinyelf_hdr(%rip), %r8
-    # Zero 120 bytes (15 qwords)
-    xorq  %rcx, %rcx
-.Lbh_z:
-    movq  $0, (%r8,%rcx,8)
-    incq  %rcx
-    cmpq  $15, %rcx
-    jb    .Lbh_z
-
-    # Elf64_Ehdr (64 bytes)
-    movl  $0x464c457f, 0(%r8)       # \x7fELF
-    movb  $2, 4(%r8)                # ELFCLASS64
-    movb  $1, 5(%r8)                # ELFDATA2LSB
-    movb  $1, 6(%r8)                # EV_CURRENT
-    movw  $2, 16(%r8)               # ET_EXEC
-    movw  $62, 18(%r8)              # EM_X86_64
-    movl  $1, 20(%r8)               # e_version = 1
-    leaq  TINYELF_BASE_VADDR + TINYELF_HDR_SIZE(%rsi), %rax
-    movq  %rax, 24(%r8)             # e_entry
-    movq  $64, 32(%r8)              # e_phoff = 64
-    movw  $64, 52(%r8)              # e_ehsize = 64
-    movw  $56, 54(%r8)              # e_phentsize = 56
-    movw  $1, 56(%r8)               # e_phnum = 1
-
-    # Elf64_Phdr at offset 64 (56 bytes)
-    movl  $1, 64(%r8)               # p_type = PT_LOAD
-    movl  $5, 68(%r8)               # p_flags = PF_R | PF_X
-    movq  $0, 72(%r8)               # p_offset = 0
-    movq  $TINYELF_BASE_VADDR, 80(%r8)  # p_vaddr
-    movq  $TINYELF_BASE_VADDR, 88(%r8)  # p_paddr
-    leaq  TINYELF_HDR_SIZE(%rdi), %rax
-    movq  %rax, 96(%r8)             # p_filesz
-    movq  %rax, 104(%r8)            # p_memsz
-    movq  $0x1000, 112(%r8)         # p_align = 4096
+    leaq tinyelf_hdr(%rip), %r8
+    gas_elf64_exec_header TINYELF_BASE_VADDR, (%rsi)
     ret
 
 .globl _start
