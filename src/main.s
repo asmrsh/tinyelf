@@ -5,10 +5,9 @@
 #   tinyelf <in.bin> <out.elf> [entry_offset_hex]
 #   tinyelf -i <in.bin> -o <out.elf> [-e <entry_offset_hex>]
 
-.equ SYS_READ,   0
-.equ SYS_WRITE,  1
-.equ SYS_OPEN,   2
-.equ SYS_CLOSE,  3
+.include "gas-macros/equ.inc"
+.include "gas-macros/text.inc"
+gas_enum SYS_, 0, READ, WRITE, OPEN, CLOSE
 .equ SYS_EXIT,   60
 .equ SYS_CHMOD,  90
 
@@ -16,46 +15,26 @@
 .equ O_WRCREAT,  0x241          # O_WRONLY | O_CREAT | O_TRUNC
 .equ MODE_EXEC,  0755
 
-.equ TINYELF_BASE_VADDR,  0x400000
-.equ TINYELF_HDR_SIZE,    120
-.equ TINYELF_MAX_PAYLOAD, 1048576
+gas_equ TINYELF_, "BASE_VADDR, 0x400000", "HDR_SIZE, 120", "MAX_PAYLOAD, 1048576"
 
 .section .rodata
-msg_usage:
-    .ascii "usage: tinyelf <in.bin> <out.elf> [entry_hex] | tinyelf -i <in> -o <out> [-e <hex>]\n"
-.equ msg_usage_len, . - msg_usage
+gas_ascii_len msg_usage, "usage: tinyelf <in.bin> <out.elf> [entry_hex] | tinyelf -i <in> -o <out> [-e <hex>]\n"
 
-msg_ver:
-    .ascii "tinyelf 0.1.0 (pure x86_64 assembly, 120-byte ELF64 header)\n"
-.equ msg_ver_len, . - msg_ver
+gas_ascii_len msg_ver, "tinyelf 0.1.0 (pure x86_64 assembly, 120-byte ELF64 header)\n"
 
-err_open_in:
-    .ascii "tinyelf: error: cannot open input file\n"
-.equ err_open_in_len, . - err_open_in
+gas_ascii_len err_open_in, "tinyelf: error: cannot open input file\n"
 
-err_empty:
-    .ascii "tinyelf: error: input payload is empty\n"
-.equ err_empty_len, . - err_empty
+gas_ascii_len err_empty, "tinyelf: error: input payload is empty\n"
 
-err_oversize:
-    .ascii "tinyelf: error: payload exceeds 1 MiB limit\n"
-.equ err_oversize_len, . - err_oversize
+gas_ascii_len err_oversize, "tinyelf: error: payload exceeds 1 MiB limit\n"
 
-err_entry:
-    .ascii "tinyelf: error: invalid entry offset\n"
-.equ err_entry_len, . - err_entry
+gas_ascii_len err_entry, "tinyelf: error: invalid entry offset\n"
 
-err_open_out:
-    .ascii "tinyelf: error: cannot create output file\n"
-.equ err_open_out_len, . - err_open_out
+gas_ascii_len err_open_out, "tinyelf: error: cannot create output file\n"
 
-err_write:
-    .ascii "tinyelf: error: failed to write output file\n"
-.equ err_write_len, . - err_write
+gas_ascii_len err_write, "tinyelf: error: failed to write output file\n"
 
-msg_ok:
-    .ascii "tinyelf: wrote executable ELF64\n"
-.equ msg_ok_len, . - msg_ok
+gas_ascii_len msg_ok, "tinyelf: wrote executable ELF64\n"
 
 .section .bss
 .align 8
