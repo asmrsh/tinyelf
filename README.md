@@ -19,6 +19,7 @@ tinyelf payload.bin hello.elf [entry_offset_hex]
 ## Build & Test
 
 ```sh
+asmr sync
 asmr build
 bash tests/test_tinyelf.sh
 ```

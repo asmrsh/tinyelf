@@ -1,6 +1,6 @@
 [package]
 name = "tinyelf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "bin"
 entry = "src/main.s"
 arch = ["x86_64"]
@@ -13,4 +13,3 @@ repository = "https://github.com/asmrsh/tinyelf"
 description = "Minimal 120-byte-header Linux x86_64 ELF64 executable generator in pure GAS assembly (zero libc)"
 
 [dependencies]
-gas-macros = "^0.1.4"

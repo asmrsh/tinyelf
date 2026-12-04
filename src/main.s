@@ -5,15 +5,14 @@
 #   tinyelf <in.bin> <out.elf> [entry_offset_hex]
 #   tinyelf -i <in.bin> -o <out.elf> [-e <entry_offset_hex>]
 
-.include "gas-macros/stack.inc"
-.include "gas-macros/equ.inc"
-.include "gas-macros/elf64.inc"
-.include "gas-macros/text.inc"
-gas_enum SYS_, 0, READ, WRITE, OPEN, CLOSE
+.include "asmr-reuse/gas-macros/gas_equ.inc"
+.include "asmr-reuse/gas-macros/gas_elf64_exec_header.inc"
+.include "asmr-reuse/gas-macros/gas_ascii_len.inc"
+.include "asmr-reuse/gas-macros/gas_enum.inc"
+gas_enum SYS_, 1, WRITE, OPEN, CLOSE
 .equ SYS_EXIT,   60
 .equ SYS_CHMOD,  90
 
-.equ O_RDONLY,   0
 .equ O_WRCREAT,  0x241          # O_WRONLY | O_CREAT | O_TRUNC
 .equ MODE_EXEC,  0755
 
@@ -22,7 +21,7 @@ gas_equ TINYELF_, "BASE_VADDR, 0x400000", "HDR_SIZE, 120", "MAX_PAYLOAD, 1048576
 .section .rodata
 gas_ascii_len msg_usage, "usage: tinyelf <in.bin> <out.elf> [entry_hex] | tinyelf -i <in> -o <out> [-e <hex>]\n"
 
-gas_ascii_len msg_ver, "tinyelf 0.1.0 (pure x86_64 assembly, 120-byte ELF64 header)\n"
+gas_ascii_len msg_ver, "tinyelf 0.1.1 (pure x86_64 assembly, 120-byte ELF64 header)\n"
 
 gas_ascii_len err_open_in, "tinyelf: error: cannot open input file\n"
 
@@ -43,37 +42,9 @@ gas_ascii_len msg_ok, "tinyelf: wrote executable ELF64\n"
 tinyelf_hdr:
     .space 120
 tinyelf_buf:
-    .space 1048577              # 1 MiB + 1 byte for overflow detection
+    .space TINYELF_MAX_PAYLOAD + 2  # overflow probe plus NUL
 
 .section .text
-
-# tinyelf_write_all(rdi=fd, rsi=buf, rdx=len) -> rax = 0 ok, -1 err
-tinyelf_write_all:
-    gas_push rbx, r12, r13
-    movq  %rdi, %rbx
-    movq  %rsi, %r12
-    movq  %rdx, %r13
-.Lwa_loop:
-    testq %r13, %r13
-    jz    .Lwa_ok
-    movq  $SYS_WRITE, %rax
-    movq  %rbx, %rdi
-    movq  %r12, %rsi
-    movq  %r13, %rdx
-    syscall
-    cmpq  $0, %rax
-    jle   .Lwa_err
-    addq  %rax, %r12
-    subq  %rax, %r13
-    jmp   .Lwa_loop
-.Lwa_ok:
-    xorq  %rax, %rax
-    gas_pop r13, r12, rbx
-    ret
-.Lwa_err:
-    movq  $-1, %rax
-    gas_pop r13, r12, rbx
-    ret
 
 # tinyelf_parse_hex(rdi=str) -> rax = value, rdx = 0 ok / -1 err
 tinyelf_parse_hex:
@@ -219,35 +190,13 @@ _start:
     testq %r15, %r15
     jz    .Lusage
 
-    # Open input raw code file
-    movq  $SYS_OPEN, %rax
     movq  %r14, %rdi
-    movq  $O_RDONLY, %rsi
-    xorq  %rdx, %rdx
-    syscall
+    leaq  tinyelf_buf(%rip), %rsi
+    movq  $TINYELF_MAX_PAYLOAD + 2, %rdx
+    call  std_read_file
     testq %rax, %rax
     js    .Lerr_open_in
-    movq  %rax, %rbx                # in_fd
-
-    # Read up to TINYELF_MAX_PAYLOAD + 1 bytes
-    xorq  %r12, %r12                # total bytes read
-.Lrd_loop:
-    movq  $TINYELF_MAX_PAYLOAD + 1, %rdx
-    subq  %r12, %rdx
-    jz    .Lrd_done
-    movq  $SYS_READ, %rax
-    movq  %rbx, %rdi
-    leaq  tinyelf_buf(%rip), %rsi
-    addq  %r12, %rsi
-    syscall
-    cmpq  $0, %rax
-    jle   .Lrd_done
-    addq  %rax, %r12
-    jmp   .Lrd_loop
-.Lrd_done:
-    movq  $SYS_CLOSE, %rax
-    movq  %rbx, %rdi
-    syscall
+    movq  %rax, %r12
 
     testq %r12, %r12
     jz    .Lerr_empty
@@ -275,17 +224,17 @@ _start:
     movq  %rbx, %rdi
     leaq  tinyelf_hdr(%rip), %rsi
     movq  $TINYELF_HDR_SIZE, %rdx
-    call  tinyelf_write_all
+    call  std_write_all
     testq %rax, %rax
-    js    .Lerr_write
+    jle   .Lerr_write
 
     # Write raw payload
     movq  %rbx, %rdi
     leaq  tinyelf_buf(%rip), %rsi
     movq  %r12, %rdx
-    call  tinyelf_write_all
+    call  std_write_all
     testq %rax, %rax
-    js    .Lerr_write
+    jle   .Lerr_write
 
     movq  $SYS_CLOSE, %rax
     movq  %rbx, %rdi
