@@ -50,6 +50,23 @@ tinyelf_buf:
 
 .section .text
 
+.macro tinyelf_entry argument
+    movq  \argument, %rdi
+    call  tinyelf_parse_hex
+    testq %rdx, %rdx
+    jnz   .Lerr_ent
+    movq  %rax, %rbp
+.endm
+
+.macro tinyelf_write buffer, length
+    movq  %rbx, %rdi
+    leaq  \buffer(%rip), %rsi
+    movq  \length, %rdx
+    call  std_write_all
+    testq %rax, %rax
+    jle   .Lerr_write
+.endm
+
 # tinyelf_parse_hex(rdi=str) -> rax = value, rdx = 0 ok / -1 err
 tinyelf_parse_hex:
     xorq  %rax, %rax
@@ -168,11 +185,7 @@ _start:
     movq  %rsi, %r15
     jmp   .Lfl_loop
 .Lfl_ent:
-    movq  %rsi, %rdi
-    call  tinyelf_parse_hex
-    testq %rdx, %rdx
-    jnz   .Lerr_ent
-    movq  %rax, %rbp
+    tinyelf_entry %rsi
     jmp   .Lfl_loop
 
 .Lpos_args:
@@ -182,11 +195,7 @@ _start:
     movq  16(%r13), %r15            # out_path
     cmpq  $4, %r12
     jb    .Largs_ready
-    movq  24(%r13), %rdi
-    call  tinyelf_parse_hex
-    testq %rdx, %rdx
-    jnz   .Lerr_ent
-    movq  %rax, %rbp
+    tinyelf_entry 24(%r13)
 
 .Largs_ready:
     testq %r14, %r14
@@ -220,21 +229,8 @@ _start:
     js    .Lerr_open_out
     movq  %rax, %rbx                # out_fd
 
-    # Write 120-byte header
-    movq  %rbx, %rdi
-    leaq  tinyelf_hdr(%rip), %rsi
-    movq  $TINYELF_HDR_SIZE, %rdx
-    call  std_write_all
-    testq %rax, %rax
-    jle   .Lerr_write
-
-    # Write raw payload
-    movq  %rbx, %rdi
-    leaq  tinyelf_buf(%rip), %rsi
-    movq  %r12, %rdx
-    call  std_write_all
-    testq %rax, %rax
-    jle   .Lerr_write
+    tinyelf_write tinyelf_hdr, $TINYELF_HDR_SIZE
+    tinyelf_write tinyelf_buf, %r12
 
     linux_syscall1 $SYS_CLOSE, %rbx
 
