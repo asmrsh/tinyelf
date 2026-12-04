@@ -12,6 +12,7 @@
 .include "asmr-reuse/gas-macros/gas_elf64_exec_header.inc"
 .include "asmr-reuse/gas-macros/gas_ascii_len.inc"
 .include "asmr-reuse/gas-macros/gas_enum.inc"
+.include "asmr-reuse/std/std_write.inc"
 gas_enum SYS_, 1, WRITE, OPEN, CLOSE
 .equ SYS_EXIT,   60
 .equ SYS_CHMOD,  90
@@ -240,31 +241,19 @@ _start:
     # Ensure executable permission bits
     linux_syscall2 $SYS_CHMOD, %r15, $MODE_EXEC
 
-    movq  $SYS_WRITE, %rax
-    movq  $1, %rdi
-    leaq  msg_ok(%rip), %rsi
-    movq  $msg_ok_len, %rdx
-    syscall
+    std_write $1, msg_ok, $msg_ok_len
     movq  $SYS_EXIT, %rax
     xorq  %rdi, %rdi
     syscall
 
 .Lshow_ver:
-    movq  $SYS_WRITE, %rax
-    movq  $1, %rdi
-    leaq  msg_ver(%rip), %rsi
-    movq  $msg_ver_len, %rdx
-    syscall
+    std_write $1, msg_ver, $msg_ver_len
     movq  $SYS_EXIT, %rax
     xorq  %rdi, %rdi
     syscall
 
 .Lusage_ok:
-    movq  $SYS_WRITE, %rax
-    movq  $1, %rdi
-    leaq  msg_usage(%rip), %rsi
-    movq  $msg_usage_len, %rdx
-    syscall
+    std_write $1, msg_usage, $msg_usage_len
     movq  $SYS_EXIT, %rax
     xorq  %rdi, %rdi
     syscall
