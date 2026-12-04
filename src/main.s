@@ -5,6 +5,7 @@
 #   tinyelf <in.bin> <out.elf> [entry_offset_hex]
 #   tinyelf -i <in.bin> -o <out.elf> [-e <entry_offset_hex>]
 
+.include "asmr-reuse/gas-macros/gas_je_cases.inc"
 .include "asmr-reuse/linux/linux_syscall1.inc"
 .include "asmr-reuse/linux/linux_syscall2.inc"
 .include "asmr-reuse/linux/linux_syscall3.inc"
@@ -143,16 +144,10 @@ _start:
     movq  8(%r13), %rdi
     cmpb  $'-', 0(%rdi)
     jne   .Lpos_args
-    cmpb  $'h', 1(%rdi)
-    je    .Lusage_ok
-    cmpb  $'V', 1(%rdi)
-    je    .Lshow_ver
+    gas_je_cases b, 1(%rdi), $'h', .Lusage_ok, $'V', .Lshow_ver
     cmpb  $'-', 1(%rdi)
     jne   .Lflag_parse
-    cmpb  $'h', 2(%rdi)
-    je    .Lusage_ok
-    cmpb  $'v', 2(%rdi)
-    je    .Lshow_ver
+    gas_je_cases b, 2(%rdi), $'h', .Lusage_ok, $'v', .Lshow_ver
     jmp   .Lusage
 
 .Lflag_parse:
@@ -171,12 +166,7 @@ _start:
     jae   .Lusage
     movq  (%r13,%rbx,8), %rsi
     incq  %rbx
-    cmpb  $'i', %al
-    je    .Lfl_in
-    cmpb  $'o', %al
-    je    .Lfl_out
-    cmpb  $'e', %al
-    je    .Lfl_ent
+    gas_je_cases b, %al, $'i', .Lfl_in, $'o', .Lfl_out, $'e', .Lfl_ent
     jmp   .Lusage
 .Lfl_in:
     movq  %rsi, %r14
