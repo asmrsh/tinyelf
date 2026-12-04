@@ -5,6 +5,9 @@
 #   tinyelf <in.bin> <out.elf> [entry_offset_hex]
 #   tinyelf -i <in.bin> -o <out.elf> [-e <entry_offset_hex>]
 
+.include "asmr-reuse/linux/linux_syscall1.inc"
+.include "asmr-reuse/linux/linux_syscall2.inc"
+.include "asmr-reuse/linux/linux_syscall3.inc"
 .include "asmr-reuse/gas-macros/gas_equ.inc"
 .include "asmr-reuse/gas-macros/gas_elf64_exec_header.inc"
 .include "asmr-reuse/gas-macros/gas_ascii_len.inc"
@@ -211,11 +214,7 @@ _start:
     call  tinyelf_build_header
 
     # Open output file with 0755
-    movq  $SYS_OPEN, %rax
-    movq  %r15, %rdi
-    movq  $O_WRCREAT, %rsi
-    movq  $MODE_EXEC, %rdx
-    syscall
+    linux_syscall3 $SYS_OPEN, %r15, $O_WRCREAT, $MODE_EXEC
     testq %rax, %rax
     js    .Lerr_open_out
     movq  %rax, %rbx                # out_fd
@@ -236,15 +235,10 @@ _start:
     testq %rax, %rax
     jle   .Lerr_write
 
-    movq  $SYS_CLOSE, %rax
-    movq  %rbx, %rdi
-    syscall
+    linux_syscall1 $SYS_CLOSE, %rbx
 
     # Ensure executable permission bits
-    movq  $SYS_CHMOD, %rax
-    movq  %r15, %rdi
-    movq  $MODE_EXEC, %rsi
-    syscall
+    linux_syscall2 $SYS_CHMOD, %r15, $MODE_EXEC
 
     movq  $SYS_WRITE, %rax
     movq  $1, %rdi
@@ -303,9 +297,5 @@ _start:
     leaq  err_write(%rip), %rsi
     movq  $err_write_len, %rdx
 .Ldie:
-    movq  $SYS_WRITE, %rax
-    movq  $2, %rdi
-    syscall
-    movq  $SYS_EXIT, %rax
-    movq  $1, %rdi
-    syscall
+    linux_syscall1 $SYS_WRITE, $2
+    linux_syscall1 $SYS_EXIT, $1
