@@ -5,6 +5,7 @@
 #   tinyelf <in.bin> <out.elf> [entry_offset_hex]
 #   tinyelf -i <in.bin> -o <out.elf> [-e <entry_offset_hex>]
 
+.include "gas-macros/stack.inc"
 .include "gas-macros/equ.inc"
 .include "gas-macros/elf64.inc"
 .include "gas-macros/text.inc"
@@ -48,9 +49,7 @@ tinyelf_buf:
 
 # tinyelf_write_all(rdi=fd, rsi=buf, rdx=len) -> rax = 0 ok, -1 err
 tinyelf_write_all:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq  %rdi, %rbx
     movq  %rsi, %r12
     movq  %rdx, %r13
@@ -69,15 +68,11 @@ tinyelf_write_all:
     jmp   .Lwa_loop
 .Lwa_ok:
     xorq  %rax, %rax
-    popq  %r13
-    popq  %r12
-    popq  %rbx
+    gas_pop r13, r12, rbx
     ret
 .Lwa_err:
     movq  $-1, %rax
-    popq  %r13
-    popq  %r12
-    popq  %rbx
+    gas_pop r13, r12, rbx
     ret
 
 # tinyelf_parse_hex(rdi=str) -> rax = value, rdx = 0 ok / -1 err
