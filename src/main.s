@@ -13,8 +13,8 @@
 .include "asmr-reuse/gas-macros/gas_ascii_len.inc"
 .include "asmr-reuse/gas-macros/gas_enum.inc"
 .include "asmr-reuse/std/std_write.inc"
+.include "asmr-reuse/std/std_exit.inc"
 gas_enum SYS_, 1, WRITE, OPEN, CLOSE
-.equ SYS_EXIT,   60
 .equ SYS_CHMOD,  90
 
 .equ O_WRCREAT,  0x241          # O_WRONLY | O_CREAT | O_TRUNC
@@ -242,49 +242,38 @@ _start:
     linux_syscall2 $SYS_CHMOD, %r15, $MODE_EXEC
 
     std_write $1, msg_ok, $msg_ok_len
-    movq  $SYS_EXIT, %rax
-    xorq  %rdi, %rdi
-    syscall
+    jmp   .Lexit_ok
 
 .Lshow_ver:
     std_write $1, msg_ver, $msg_ver_len
-    movq  $SYS_EXIT, %rax
-    xorq  %rdi, %rdi
-    syscall
+    jmp   .Lexit_ok
 
 .Lusage_ok:
     std_write $1, msg_usage, $msg_usage_len
-    movq  $SYS_EXIT, %rax
-    xorq  %rdi, %rdi
-    syscall
+.Lexit_ok:
+    std_exit $0
 
-.Lusage:
-    leaq  msg_usage(%rip), %rsi
-    movq  $msg_usage_len, %rdx
-    jmp   .Ldie
-.Lerr_open_in:
-    leaq  err_open_in(%rip), %rsi
-    movq  $err_open_in_len, %rdx
-    jmp   .Ldie
-.Lerr_empty:
-    leaq  err_empty(%rip), %rsi
-    movq  $err_empty_len, %rdx
-    jmp   .Ldie
-.Lerr_oversize:
-    leaq  err_oversize(%rip), %rsi
-    movq  $err_oversize_len, %rdx
-    jmp   .Ldie
-.Lerr_ent:
-    leaq  err_entry(%rip), %rsi
-    movq  $err_entry_len, %rdx
-    jmp   .Ldie
-.Lerr_open_out:
-    leaq  err_open_out(%rip), %rsi
-    movq  $err_open_out_len, %rdx
-    jmp   .Ldie
-.Lerr_write:
-    leaq  err_write(%rip), %rsi
-    movq  $err_write_len, %rdx
 .Ldie:
     linux_syscall1 $SYS_WRITE, $2
-    linux_syscall1 $SYS_EXIT, $1
+    std_exit $1
+
+.macro tinyelf_error message
+    leaq  \message(%rip), %rsi
+    movq  $\message\()_len, %rdx
+    jmp   .Ldie
+.endm
+
+.Lusage:
+    tinyelf_error msg_usage
+.Lerr_open_in:
+    tinyelf_error err_open_in
+.Lerr_empty:
+    tinyelf_error err_empty
+.Lerr_oversize:
+    tinyelf_error err_oversize
+.Lerr_ent:
+    tinyelf_error err_entry
+.Lerr_open_out:
+    tinyelf_error err_open_out
+.Lerr_write:
+    tinyelf_error err_write
